@@ -1,0 +1,24 @@
+{
+  "extends": ["config:recommended", "schedule:automergeDaily"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true,
+      "matchPackageNames": ["!/^@angular/", "!/typescript/"]
+    },
+    {
+      "matchUpdateTypes": ["patch", "pin", "digest"],
+      "automerge": true,
+      "matchPackageNames": ["/typescript/"]
+    },
+    {
+      "matchUpdateTypes": ["patch", "pin", "digest"],
+      "automerge": true,
+      "matchPackageNames": ["/^@angular/"]
+    }
+  ],
+  "minimumReleaseAge": "1 day",
+  "rangeStrategy": "update-lockfile",
+  "prHourlyLimit": 10
+}

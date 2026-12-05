@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "songri-3d",
+  "main": "worker.ts",
+  "compatibility_date": "2026-03-12",
+  "build": {
+    "command": "bun run build",
+    "watch_dir": "public"
+  },
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist/songri-3d/browser",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    {
+      "pattern": "3d.songri.com",
+      "custom_domain": true
+    }
+  ]
+}

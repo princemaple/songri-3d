@@ -1,0 +1,131 @@
+<div class="flex flex-wrap items-center gap-2 border-y border-gray-200 px-3 py-2">
+  <button mat-flat-button (click)="input.click()" [disabled]="status() === 'loading'">
+    打开文件
+  </button>
+  <input #input type="file" multiple hidden (change)="openFiles(input)" />
+  <button mat-stroked-button (click)="fit()" [disabled]="!ready()">适应窗口</button>
+  <button mat-stroked-button (click)="upY()" [disabled]="!ready()">Y 轴向上</button>
+  <button mat-stroked-button (click)="upZ()" [disabled]="!ready()">Z 轴向上</button>
+  <button mat-stroked-button (click)="flip()" [disabled]="!ready()">翻转</button>
+  <button mat-stroked-button (click)="toggleProjection()" [disabled]="!ready()">
+    {{ orthographic() ? '正交投影' : '透视投影' }}
+  </button>
+  <button mat-stroked-button (click)="snapshot()" [disabled]="!ready()">截图</button>
+  <button
+    mat-stroked-button
+    (click)="lightingOpen.set(!lightingOpen())"
+    [attr.aria-expanded]="lightingOpen()"
+  >
+    光照
+  </button>
+  <span class="ml-auto truncate text-sm opacity-60">{{ fileName() }}</span>
+</div>
+
+<div class="flex min-h-0 flex-1">
+  @if (rows().length) {
+  <aside class="flex w-72 shrink-0 flex-col border-r border-gray-200 text-sm">
+    <div class="flex items-center justify-between px-3 py-1">
+      <span class="font-medium">模型结构</span>
+      <button mat-button (click)="showAll()" [disabled]="hidden().size === 0">全部显示</button>
+    </div>
+    <ul class="m-0 min-h-0 flex-1 list-none overflow-auto p-0">
+      @for (row of rows(); track row.id) {
+      <li
+        [id]="row.id"
+        class="flex items-center gap-2 py-1 pr-2"
+        [class.bg-sky-100]="selectedRow() === row.id"
+        [style.padding-left.px]="12 + row.depth * 14"
+      >
+        <input
+          type="checkbox"
+          [checked]="!isHidden(row)"
+          (change)="toggle(row)"
+          [attr.aria-label]="'显示 ' + row.name"
+        />
+        <button
+          type="button"
+          class="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left"
+          [class.font-medium]="!row.isMesh"
+          [class.opacity-40]="isHidden(row)"
+          [title]="row.name"
+          (click)="select(row)"
+        >
+          {{ row.name }}
+        </button>
+        <button
+          type="button"
+          class="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-xs text-sky-700"
+          (click)="isolate(row)"
+        >
+          单独
+        </button>
+      </li>
+      }
+    </ul>
+  </aside>
+  }
+
+  <main class="relative min-w-0 flex-1">
+    <div #host class="absolute inset-0 overflow-hidden"></div>
+    @if (lightingOpen()) {
+    <section
+      aria-label="光照设置"
+      class="absolute top-2 right-2 flex w-56 flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span>对比度</span>
+        <select #preset (change)="setLighting({preset: $any(preset.value)})">
+          @for (option of presets; track option[0]) {
+          <option [value]="option[0]" [selected]="lighting().preset === option[0]">
+            {{ option[1].label }}
+          </option>
+          }
+        </select>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span>光源方向</span>
+        <select #direction (change)="setLighting({direction: $any(direction.value)})">
+          @for (option of directions; track option[0]) {
+          <option [value]="option[0]" [selected]="lighting().direction === option[0]">
+            {{ option[1].label }}
+          </option>
+          }
+        </select>
+      </div>
+      <label class="flex items-center justify-between gap-2">
+        亮度
+        <input
+          #brightness
+          type="range"
+          min="0.5"
+          max="1.5"
+          step="0.05"
+          class="min-w-0 flex-1"
+          [value]="lighting().brightness"
+          (input)="setLighting({brightness: +brightness.value})"
+        />
+      </label>
+      <label class="flex items-center justify-between gap-2">
+        轮廓线
+        <input
+          #edges
+          type="checkbox"
+          [checked]="lighting().edges"
+          (change)="setLighting({edges: edges.checked})"
+        />
+      </label>
+      <a class="text-xs opacity-60" href="http://www.humus.name" target="_blank" rel="noopener">
+        环境贴图：Emil Persson (Humus)，CC BY 3.0
+      </a>
+    </section>
+    } @if (status() === 'failed') {
+    <p class="pointer-events-none absolute inset-x-0 bottom-8 text-center text-red-700">
+      无法打开该文件
+    </p>
+    } @if (status() === 'empty') {
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-50">
+      拖放 3D 模型文件到此处，或点击“打开文件”
+    </div>
+    }
+  </main>
+</div>
