@@ -45,5 +45,4 @@ Thumbs.db
 # Local dev artifacts
 /.dev
 
-# Wrangler local state
-/.wrangler
+.cloudflare/
