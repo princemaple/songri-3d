@@ -1,8 +1,9 @@
 import * as OV from 'online-3d-viewer';
 
 import {Lighting, edgeSettings, installLighting} from './lighting';
+import type {Section} from './section';
 
-const HIGHLIGHT = new OV.RGBColor(142, 201, 240);
+export const HIGHLIGHT = new OV.RGBColor(142, 201, 240);
 
 export interface TreeRow {
   id: string;
@@ -85,7 +86,7 @@ export function buildTree(model: OV.Model): TreeRow[] {
   return rows;
 }
 
-function keyOf(userData: any): string {
+export function keyOf(userData: any): string {
   return userData.originalMeshInstance.id.GetKey();
 }
 
@@ -97,9 +98,13 @@ export function applyHighlight(viewer: OV.Viewer, selected: ReadonlySet<string>)
   viewer.SetMeshesHighlight(HIGHLIGHT, (userData: unknown) => selected.has(keyOf(userData)));
 }
 
-export function meshKeyAt(viewer: OV.Viewer, coords: unknown): string | null {
-  const userData = viewer.GetMeshUserDataUnderMouse(OV.IntersectionMode.MeshAndLine, coords);
-  return userData === null ? null : keyOf(userData);
+export function meshKeyAt(viewer: OV.Viewer, coords: unknown, section: Section): string | null {
+  const hit = viewer.GetMeshIntersectionUnderMouse(OV.IntersectionMode.MeshAndLine, coords);
+  const cap = section.capAt(coords as {x: number; y: number});
+  if (cap && (hit === null || cap.distance <= hit.distance)) {
+    return cap.key;
+  }
+  return hit === null ? null : keyOf(hit.object.userData);
 }
 
 /** Centres the view and the orbit pivot on the visible meshes, keeping the viewing angle. */

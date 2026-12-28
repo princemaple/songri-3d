@@ -18,6 +18,14 @@
   >
     光照
   </button>
+  <button
+    mat-stroked-button
+    (click)="toggleSection()"
+    [disabled]="!ready()"
+    [attr.aria-expanded]="cut() !== null"
+  >
+    剖面
+  </button>
   <span class="ml-auto truncate text-sm opacity-60">{{ fileName() }}</span>
 </div>
 
@@ -67,58 +75,133 @@
 
   <main class="relative min-w-0 flex-1">
     <div #host class="absolute inset-0 overflow-hidden"></div>
-    @if (lightingOpen()) {
-    <section
-      aria-label="光照设置"
-      class="absolute top-2 right-2 flex w-56 flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <span>对比度</span>
-        <select #preset (change)="setLighting({preset: $any(preset.value)})">
-          @for (option of presets; track option[0]) {
-          <option [value]="option[0]" [selected]="lighting().preset === option[0]">
-            {{ option[1].label }}
-          </option>
-          }
-        </select>
-      </div>
-      <div class="flex items-center justify-between gap-2">
-        <span>光源方向</span>
-        <select #direction (change)="setLighting({direction: $any(direction.value)})">
-          @for (option of directions; track option[0]) {
-          <option [value]="option[0]" [selected]="lighting().direction === option[0]">
-            {{ option[1].label }}
-          </option>
-          }
-        </select>
-      </div>
-      <label class="flex items-center justify-between gap-2">
-        亮度
+    <div class="absolute top-2 right-2 flex w-56 flex-col gap-2">
+      @if (cut(); as cut) {
+      <section
+        aria-label="剖面设置"
+        class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span>垂直于</span>
+          <select #axis aria-label="剖切轴" (change)="setAxis($any(axis.value))">
+            @for (option of axes; track option) {
+            <option [value]="option" [selected]="cut.axis === option">
+              {{ option.toUpperCase() }} 轴
+            </option>
+            }
+          </select>
+          <button
+            type="button"
+            class="cursor-pointer border-0 bg-transparent p-0 text-sky-700"
+            (click)="flipSection()"
+          >
+            换一侧
+          </button>
+        </div>
         <input
-          #brightness
+          #slider
           type="range"
-          min="0.5"
-          max="1.5"
-          step="0.05"
-          class="min-w-0 flex-1"
-          [value]="lighting().brightness"
-          (input)="setLighting({brightness: +brightness.value})"
+          aria-label="剖切位置"
+          class="w-full"
+          [min]="range().min"
+          [max]="range().max"
+          step="any"
+          [value]="cut.position"
+          (input)="setPosition(+slider.value)"
         />
-      </label>
-      <label class="flex items-center justify-between gap-2">
-        轮廓线
-        <input
-          #edges
-          type="checkbox"
-          [checked]="lighting().edges"
-          (change)="setLighting({edges: edges.checked})"
-        />
-      </label>
-      <a class="text-xs opacity-60" href="http://www.humus.name" target="_blank" rel="noopener">
-        环境贴图：Emil Persson (Humus)，CC BY 3.0
-      </a>
-    </section>
-    } @if (status() === 'failed') {
+        <label class="flex items-center justify-between gap-2">
+          位置
+          <span class="flex items-center gap-1">
+            <input
+              #position
+              type="number"
+              step="any"
+              class="w-24 rounded border border-gray-300 px-1 text-right"
+              [value]="+cut.position.toPrecision(6)"
+              (change)="setPosition(position.valueAsNumber)"
+            />
+            {{ unit() }}
+          </span>
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <span>截面积</span>
+          <span>{{ sectionArea() }}</span>
+        </div>
+        @if (openOutlines(); as count) {
+        <p class="m-0 text-xs text-amber-700">
+          {{ count }} 条轮廓未闭合（模型表面有缺口），未填充且不计入截面积
+        </p>
+        }
+        <div class="flex items-center justify-between gap-2">
+          <span>导出轮廓</span>
+          <span class="flex gap-3">
+            @for (format of $any(['svg', 'dxf']); track format) {
+            <button
+              type="button"
+              class="cursor-pointer border-0 bg-transparent p-0 text-sky-700 disabled:cursor-default disabled:opacity-40"
+              [disabled]="!hasOutline()"
+              (click)="exportSection(format)"
+            >
+              {{ format.toUpperCase() }}
+            </button>
+            }
+          </span>
+        </div>
+      </section>
+      } @if (lightingOpen()) {
+      <section
+        aria-label="光照设置"
+        class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span>对比度</span>
+          <select #preset (change)="setLighting({preset: $any(preset.value)})">
+            @for (option of presets; track option[0]) {
+            <option [value]="option[0]" [selected]="lighting().preset === option[0]">
+              {{ option[1].label }}
+            </option>
+            }
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span>光源方向</span>
+          <select #direction (change)="setLighting({direction: $any(direction.value)})">
+            @for (option of directions; track option[0]) {
+            <option [value]="option[0]" [selected]="lighting().direction === option[0]">
+              {{ option[1].label }}
+            </option>
+            }
+          </select>
+        </div>
+        <label class="flex items-center justify-between gap-2">
+          亮度
+          <input
+            #brightness
+            type="range"
+            min="0.5"
+            max="1.5"
+            step="0.05"
+            class="min-w-0 flex-1"
+            [value]="lighting().brightness"
+            (input)="setLighting({brightness: +brightness.value})"
+          />
+        </label>
+        <label class="flex items-center justify-between gap-2">
+          轮廓线
+          <input
+            #edges
+            type="checkbox"
+            [checked]="lighting().edges"
+            (change)="setLighting({edges: edges.checked})"
+          />
+        </label>
+        <a class="text-xs opacity-60" href="http://www.humus.name" target="_blank" rel="noopener">
+          环境贴图：Emil Persson (Humus)，CC BY 3.0
+        </a>
+      </section>
+      }
+    </div>
+    @if (status() === 'failed') {
     <p class="pointer-events-none absolute inset-x-0 bottom-8 text-center text-red-700">
       无法打开该文件
     </p>

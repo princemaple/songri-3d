@@ -3,6 +3,11 @@
   "labels": ["dependencies"],
   "packageRules": [
     {
+      "description": "must match the version online-3d-viewer pins; bump by hand with it",
+      "matchPackageNames": ["three"],
+      "enabled": false
+    },
+    {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true,
       "matchPackageNames": ["!/^@angular/", "!/typescript/"]
