@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "ng": "ng",
-    "build-info": "node scripts/build-info.mjs",
+    "build-info": "bun scripts/build-info.mjs",
     "prestart": "bun run build-info",
     "start": "ng serve",
     "prebuild": "bun run build-info",
